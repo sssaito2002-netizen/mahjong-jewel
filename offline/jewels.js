@@ -15,6 +15,7 @@ const rows=[
 ];
 const CATALOG=rows.map(([id,name,base,han,effect,chips,source])=>({id,name,base,han,effect,chips,source:SOURCES[source],pocchi:base[0]==='z'}));
 const NEKKYOU_SELECTION=['lapis','turquoise-m','amethyst-p','pearl','amethyst-s','tourmaline','topaz','amethyst-white','gold-pocchi','gane-pocchi'];
+const TEN_CHIP_YAKU=['二盃口','三色同刻','純全帯幺九'];
 const EVENT_YAKU=['混全帯幺九','純全帯幺九','一盃口','二盃口','三色同順','三色同刻','混一色','七対子','一気通貫','対々和','三暗刻'];
 const BY_ID=Object.fromEntries(CATALOG.map(g=>[g.id,g]));
 const DEFAULT=['lapis','amethyst-p','tourmaline','amethyst-white'];
@@ -44,7 +45,7 @@ function bonusBreakdown(h,points,unlockedYaku,rule){
  for(const y of h.hupai||[])if(['一発','裏ドラ'].includes(y.name))add(y.name,(+y.fanshu||0)*(rule.customFour?(y.name==='一発'?rule.customFour.ippatsuChips:rule.customFour.uraChips):1));
  if(h.damanguan)add('役満祝儀',(h.baojia==null?(rule.nekkyou?20:10):(rule.nekkyou?40:20))*h.damanguan,h.damanguan+'倍役満');
  else if(h.fanshu>=13)add('数え役満祝儀',h.baojia==null?5:10);
- if(rule.nekkyou){for(const y of h.hupai||[])if(EVENT_YAKU.includes(y.name))add('祝儀手役',5,y.name);if((h.hupai||[]).some(y=>y.name==='清一色'))add('祝儀手役',5,/[,]/.test(h.shoupai)?'副露清一色':'門前清一色');if(h.badOpen)add('愚形オープン',5);}else if((h.hupai||[]).some(y=>y.name===unlockedYaku))add('祝儀手役',5,unlockedYaku);
+ if(rule.nekkyou){for(const y of h.hupai||[])if(EVENT_YAKU.includes(y.name))add('祝儀手役',TEN_CHIP_YAKU.includes(y.name)?10:5,y.name);if((h.hupai||[]).some(y=>y.name==='清一色')){const open=(h.shoupai||'').split(',').slice(1).some(m=>/[+=-]/.test(m));add('祝儀手役',open?5:10,open?'副露清一色':'門前清一色');}if(h.badOpen)add('愚形オープン',5);}else if((h.hupai||[]).some(y=>y.name===unlockedYaku))add('祝儀手役',5,unlockedYaku);
  const winning=h.pocchiAs||h.winningTile,garnetValue=garnet(h.indicators,h.garnetUra),crystalValue=number(winning);
  for(const g of items){let amount=0,reason='';
   if(['fixed','amethyst','pearl','turquoise'].includes(g.effect))amount=g.chips;
@@ -68,4 +69,4 @@ function blackChips(tiles,mianzi){
  let result=n;for(const m of mianzi){if(!outside(m.slice(0,2)))continue;if(/^[mpsz]([1-9])\1\1\1$/.test(m))result+=6;else if(/^[mpsz]([1-9])\1\1(?:_!)?$/.test(m))result+=2;}
  return result;
 }
-module.exports={SOURCES,CATALOG,BY_ID,DEFAULT,NEKKYOU_SELECTION,EVENT_YAKU,effectiveRule,gemsFor,configure,rawTiles,owned,has,wildcard,number,garnet,full,modifyHan,bonus,bonusBreakdown,blackChips};
+module.exports={SOURCES,CATALOG,BY_ID,DEFAULT,NEKKYOU_SELECTION,EVENT_YAKU,TEN_CHIP_YAKU,effectiveRule,gemsFor,configure,rawTiles,owned,has,wildcard,number,garnet,full,modifyHan,bonus,bonusBreakdown,blackChips};

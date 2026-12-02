@@ -145,7 +145,7 @@ if(!['hule','jieju'].includes(type)&&this._openRiichi?.some(Boolean)){const expo
      transfer(this.chips,winner,id,this._rule.customFour?.tobiChips??(this._rule.nekkyou?5:10));this.busted.add(id);victims.push(id);
     }
    }
-   h.jewelChips=n;h.jewelTotal=n*(loser===null?3:1);h.chipWinner=winner;h.chipLoser=loser;h.chipBalances=this.chips.slice();h.chipDelta=this.chips.map((v,id)=>v-before[id]);h.tobi=victims;this.bonusLog.push({winner,loser,n,victims});
+   h.tobiChips=this._rule.customFour?.tobiChips??(this._rule.nekkyou?5:10);h.jewelChips=n;h.jewelTotal=n*(loser===null?3:1);h.chipWinner=winner;h.chipLoser=loser;h.chipBalances=this.chips.slice();h.chipDelta=this.chips.map((v,id)=>v-before[id]);h.tobi=victims;this.bonusLog.push({winner,loser,n,victims});
   }
   Replay.event(this.replayRecord,Object.keys(msg)[0],msg);
   super.add_paipu(msg);

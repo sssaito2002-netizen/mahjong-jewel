@@ -8,6 +8,7 @@ const clues = {
   gas: ['お腹の中で小さな泡が弾けた。', '圧が左右に移って、ふっと軽くなった。', '低い音でお腹がぐるっと鳴った。']
 };
 const damage = 120000;
+const toiletBonus = 1000;
 const random = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const pick = items => items[random(0, items.length - 1)];
 const yen = amount => amount.toLocaleString('ja-JP') + '円';
@@ -72,22 +73,27 @@ function arrivalEstimate() {
   return time;
 }
 
-async function release(forced) {
+async function showRelease({ title, delay, confirm = false, bonus = 0 }) {
   const kind = run.kind;
   const dialog = el('releaseDialog');
   const button = el('releaseButton');
   const visual = el('releaseVisual');
 
-  el('releaseTitle').textContent = forced ? '我慢の限界だ！' : '一か八か力んでみる！';
+  const reward = el('releaseReward');
+  el('releaseTitle').textContent = title;
   visual.replaceChildren();
+  reward.textContent = '';
+  button.hidden = !confirm;
   button.textContent = '出す';
   dialog.showModal();
-  button.focus();
 
-  await new Promise(resolve => button.addEventListener('click', resolve, { once: true }));
-  button.disabled = true;
-  button.textContent = '……';
-  await new Promise(resolve => setTimeout(resolve, 1000));
+  if (confirm) {
+    button.focus();
+    await new Promise(resolve => button.addEventListener('click', resolve, { once: true }));
+    button.disabled = true;
+    button.textContent = '……';
+  }
+  await new Promise(resolve => setTimeout(resolve, delay));
 
   const symbol = document.createElement('span');
   symbol.setAttribute('aria-hidden', 'true');
@@ -97,12 +103,25 @@ async function release(forced) {
   result.textContent = kind === 'stool' ? 'うんち' : 'おなら';
   result.className = 'visually-hidden';
   visual.append(result);
+  if (bonus) {
+    week.cash += bonus;
+    reward.textContent = 'おしっこも出た！ 得した気分で ＋' + yen(bonus);
+  }
+  button.hidden = false;
   button.textContent = '続ける';
   button.disabled = false;
   button.focus();
   await new Promise(resolve => button.addEventListener('click', resolve, { once: true }));
   dialog.close();
+}
 
+async function release(forced) {
+  const kind = run.kind;
+  await showRelease({
+    title: forced ? '我慢の限界だ！' : '一か八か力んでみる！',
+    delay: 1000,
+    confirm: true
+  });
   run.pain = random(5, 15);
   run.kind = newKind();
   const prefix = forced ? '限界突破。' : '';
@@ -121,7 +140,11 @@ async function takeTurn(action) {
   const messages = [];
   if (action === 'toilet') {
     run.time += toiletTime(service);
-    messages.push('トイレで' + (run.kind === 'stool' ? 'うんち' : 'おなら') + 'が出た。乗り直しに +' + minutes(toiletTime(service)) + '。');
+    await showRelease({
+      title: '駅のトイレに寄った',
+      delay: 500,
+      bonus: Math.random() < 0.5 ? toiletBonus : 0
+    });
     run.kind = newKind();
     run.pain = random(4, 12);
   }

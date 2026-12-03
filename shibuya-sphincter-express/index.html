@@ -12,6 +12,9 @@ main{max-width:1100px;margin:auto;padding:28px 24px 40px}
 header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--edge);padding-bottom:15px;gap:12px}
 .line{display:inline-grid;place-items:center;border:2px solid var(--lime);border-radius:8px;color:var(--lime);font:bold 17px monospace;width:39px;height:39px;margin-right:9px}
 .brand{font-weight:800}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid white;outline-offset:3px}button:disabled{opacity:.4;cursor:default}
+.header-actions,.restart-actions{flex-wrap:wrap;justify-content:flex-end}
+#restartDialog p{margin-bottom:16px}
+.restart-actions button{padding:8px 12px}
 .ghost{border:1px solid var(--edge);background:var(--card);border-radius:8px;padding:6px 12px}
 .hero{padding:30px 0 22px;position:relative;overflow:hidden}
 .eyebrow{font:700 14px monospace;letter-spacing:.12em;color:var(--lime)}
@@ -78,7 +81,7 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 </head>
 <body>
 <main id="game" hidden>
-<header><div class="brand"><span class="line">DT</span>田園都市線サバイバル</div><div class="row"><button class="ghost" id="sound" aria-pressed="true">効果音オン</button><button type="button" class="ghost" id="help" aria-haspopup="dialog" aria-controls="rules">ルールを見る</button></div></header>
+<header><div class="brand"><span class="line">DT</span>田園都市線サバイバル</div><div class="row header-actions"><button class="ghost" id="sound" aria-pressed="true">効果音オン</button><button type="button" class="ghost" id="help" aria-haspopup="dialog" aria-controls="rules">ルールを見る</button><button type="button" class="ghost" id="restart" aria-haspopup="dialog" aria-controls="restartDialog">最初から始める</button></div></header>
 <section class="hero"><div class="eyebrow">CHŪŌ-RINKAN / SHIBUYA</div><h1>肛門括約筋検問</h1><p class="muted">中央林間から渋谷まで。腹の手がかりを読んで、定刻を狙え。</p></section>
 <div class="week" id="week" aria-label="曜日"></div>
 <div class="layout">
@@ -151,6 +154,14 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 <button type="button" class="action primary next" id="rulesAction">中央林間から出発</button>
 </div>
 </dialog>
+<dialog id="restartDialog" aria-labelledby="restartTitle" aria-describedby="restartDescription">
+<h2 id="restartTitle">最初から始めますか？</h2>
+<p id="restartDescription">今週の進行と所持金をリセットし、月曜日の中央林間から始めます。自己ベストは残ります。</p>
+<form method="dialog" class="row restart-actions">
+<button class="ghost" autofocus>キャンセル</button>
+<button type="button" class="action primary" id="confirmRestart">最初から始める</button>
+</form>
+</dialog>
 <dialog id="releaseDialog" aria-labelledby="releaseTitle">
 <h2 id="releaseTitle"></h2>
 <div id="releaseScene"></div>
@@ -159,6 +170,6 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 <p id="releaseReward" role="status"></p>
 <button type="button" class="action primary next" id="releaseButton">出す</button>
 </dialog>
-<script src="game.js?v=onboarding-rewards" defer></script>
+<script src="game.js?v=restart" defer></script>
 </body>
 </html>

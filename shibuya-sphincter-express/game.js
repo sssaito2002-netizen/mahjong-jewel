@@ -393,6 +393,7 @@ function render() {
   renderScene(finished ? 'arrival' : turn?.boarding ? 'board'
     : toilet ? (toilet.stage === 'result' ? 'platform' : 'exit') : 'car');
   el('help').disabled = Boolean(turn);
+  el('restart').disabled = Boolean(turn);
   actions.forEach(button => { button.disabled = Boolean(turn); });
   el('week').replaceChildren(...days.map((day, index) => {
     const cell = document.createElement('span');
@@ -477,6 +478,14 @@ el('advance').addEventListener('click', () => {
   document.querySelector('[data-action=hold]').focus();
 });
 el('releaseDialog').addEventListener('cancel', event => event.preventDefault());
+const restartDialog = el('restartDialog');
+el('restart').addEventListener('click', () => restartDialog.showModal());
+el('confirmRestart').addEventListener('click', () => {
+  restartDialog.close();
+  startWeek();
+  document.querySelector('[data-action=hold]').focus();
+});
+
 const rules = el('rules');
 let startingGame = false;
 el('help').addEventListener('click', () => {

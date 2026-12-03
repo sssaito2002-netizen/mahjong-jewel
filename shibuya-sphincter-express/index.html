@@ -50,6 +50,24 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 .train-scene[data-scene=board] #rider{animation:walk-off .36s steps(7,end) reverse}
 @keyframes walk-off{from{left:51%}to{left:75%}}
 @media(prefers-reduced-motion:reduce){.train-scene #rider{animation:none!important}}
+#rules{width:min(94vw,660px);max-height:calc(100dvh - 20px);padding:0;border-color:#5a735b}
+.rules-head{display:flex;align-items:center;gap:12px;padding:16px 20px;background:#24382a;border-bottom:1px solid var(--edge)}
+.rules-head .line{flex:0 0 auto;margin:0}
+.rules-head h2{font-size:clamp(22px,5vw,30px);line-height:1.25}
+.rules-body{padding:14px 20px 18px}
+.rules-body>p{margin:0 0 12px}
+.rules-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+.rule{padding:8px 11px;border:1px solid var(--edge);border-radius:8px;background:#101e19}
+.rule h3{color:var(--lime)}
+.rule p{margin:3px 0 0;font-size:.9rem;line-height:1.55}
+.rules-body .next{margin-top:12px}
+.date-party{margin:12px 0;padding:12px;text-align:center;background:#402934;border:1px solid #a85d79;border-radius:10px;color:#ffd3e1}
+.date-party strong{display:block;font-size:1.35rem;color:#fff0f5}
+.date-hearts{display:flex;justify-content:center;flex-wrap:wrap;gap:3px 8px;color:#ff78a3;font-size:1.25rem;margin-bottom:6px}
+.date-hearts span{animation:heart-pop .55s both;animation-delay:calc(var(--i) * 35ms)}
+@keyframes heart-pop{0%{opacity:0;transform:translateY(9px) scale(.5)}65%{transform:translateY(-4px) scale(1.35)}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.date-hearts span{animation:none}}
+@media(max-width:500px){.rules-head,.rules-body{padding-left:12px;padding-right:12px}.rules-grid{grid-template-columns:1fr}}
 #releaseDialog{text-align:center}
 #releaseDialog h2{font-size:clamp(23px,6vw,34px);line-height:1.25}
 .release-visual{display:grid;place-items:center;min-height:110px;font-size:72px;line-height:1}
@@ -59,7 +77,7 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 </style>
 </head>
 <body>
-<main>
+<main id="game" hidden>
 <header><div class="brand"><span class="line">DT</span>田園都市線サバイバル</div><div class="row"><button class="ghost" id="sound" aria-pressed="true">効果音オン</button><button class="ghost" id="help">遊び方</button></div></header>
 <section class="hero"><div class="eyebrow">CHŪŌ-RINKAN / SHIBUYA</div><h1>肛門括約筋検問</h1><p class="muted">中央林間から渋谷まで。腹の手がかりを読んで、定刻を狙え。</p></section>
 <div class="week" id="week" aria-label="曜日"></div>
@@ -94,7 +112,12 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 <button class="action" data-action="toilet">トイレに寄る<small id="toiletInfo"></small></button>
 </div>
 </div>
-<div id="result" class="result" hidden><h2 id="resultTitle"></h2><p id="resultText"></p><button class="action primary next" id="advance"></button></div>
+<div id="result" class="result" hidden><h2 id="resultTitle"></h2><p id="resultText"></p>
+<div class="date-party" id="dateCelebration" hidden>
+<div class="date-hearts" aria-hidden="true"><span style="--i:0">♥</span><span style="--i:1">♥</span><span style="--i:2">♥</span><span style="--i:3">♥</span><span style="--i:4">♥</span><span style="--i:5">♥</span><span style="--i:6">♥</span><span style="--i:7">♥</span><span style="--i:8">♥</span><span style="--i:9">♥</span><span style="--i:10">♥</span><span style="--i:11">♥</span></div>
+<strong>デート成功！</strong>
+<p>ハッピーで得した気分。<b id="dateReward"></b></p>
+</div><button class="action primary next" id="advance"></button></div>
 </div>
 </section>
 <aside>
@@ -113,12 +136,20 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 </aside>
 </div>
 </main>
-<dialog id="rules"><h2>遊び方</h2>
-<p>停車するたびに手がかりが一つ出ます。手がかりには外れもあり、出すまで中身は変わりません。</p>
-<p>各停は次の駅に止まり、急行は通過駅を飛ばします。腹痛は走行中に上下し、100%に達すると強制的に出ます。急行のほうが上振れしやすく、通過駅では降りられません。</p>
-<p>トイレに寄ると腹痛を解消できますが、次の電車を待つ時間がかかります。休日は各停で1回寄っても定刻に間に合います。おしっこも出ると、得した気分で1,000円増えます。平日と休日で遅刻の出費が変わり、車内でうんちを漏らすと12万円を失います。</p>
-<p>7日間の合計タイムと所持金が週の成績です。このブラウザに自己ベストと途中経過を自動で保存します。所要時間と出費はゲーム用です。</p>
-<form method="dialog"><button class="ghost">閉じる</button></form>
+<dialog id="rules" aria-labelledby="rulesTitle">
+<div class="rules-head"><span class="line">DT</span><div><h2 id="rulesTitle">肛門括約筋検問</h2><small>中央林間から渋谷まで</small></div></div>
+<div class="rules-body">
+<p>停車するたび、手がかりはひとつ。うんち寄りとおなら寄りがあり、時折、肛門をだます手がかりもあります。</p>
+<div class="rules-grid">
+<section class="rule"><h3>車内で出す</h3><p>うんちがお腹にいても、ガスだけ器用に抜けることがあります。そのときはうんちが残り、腹痛ゲージが<strong>20ポイント</strong>下がります。</p></section>
+<section class="rule"><h3>限界突破</h3><p>腹痛ゲージが<strong>100%を超える</strong>と、お腹の中のうんちかおならが強制的に出ます。</p></section>
+<section class="rule"><h3>各停と急行</h3><p>駅間を走るたびに、腹痛が各停では<strong>−12〜＋21</strong>、急行では<strong>−9〜＋27ポイント</strong>上下します。急行は通過駅の分も連続で抽選されるので危険ですが、早く着けます。</p></section>
+<section class="rule"><h3>トイレと損害賠償</h3><p>駅のトイレで腹痛を解消できますが、乗り直しに時間がかかります。車内でうんちを漏らすと<strong>損害賠償12万円</strong>です。</p></section>
+<section class="rule"><h3>平日は出勤</h3><p>1日出勤すると<strong>給料3万円</strong>。定時を過ぎると、給料から遅刻分が引かれます。</p></section>
+<section class="rule"><h3>休日はデート</h3><p>遅刻するとお詫びの食事代がかさみます。車内でうんちを漏らさずに着けば、ハッピーで得した気分で<strong>10万円獲得</strong>。</p></section>
+</div>
+<button type="button" class="action primary next" id="rulesAction">中央林間から出発</button>
+</div>
 </dialog>
 <dialog id="releaseDialog" aria-labelledby="releaseTitle">
 <h2 id="releaseTitle"></h2>
@@ -128,6 +159,6 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 <p id="releaseReward" role="status"></p>
 <button type="button" class="action primary next" id="releaseButton">出す</button>
 </dialog>
-<script src="game.js?v=passengers" defer></script>
+<script src="game.js?v=onboarding-rewards" defer></script>
 </body>
 </html>

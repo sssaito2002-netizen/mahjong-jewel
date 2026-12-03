@@ -9,6 +9,9 @@ const clues = {
 };
 const damage = 120000;
 const toiletBonus = 1000;
+const salary = 30000;
+const dateBonus = 100000;
+const gasRelief = 20;
 const random = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const pick = items => items[random(0, items.length - 1)];
 const yen = amount => amount.toLocaleString('ja-JP') + '円';
@@ -256,8 +259,9 @@ const releaseTitles = {
 };
 
 function openRelease(mode) {
+  const gasOnly = mode === 'release' && run.kind === 'stool' && Math.random() < 0.35;
   turn.release = {
-    mode, kind: run.kind, stage: 'ready',
+    mode, kind: gasOnly ? 'gas' : run.kind, gasOnly, stage: 'ready',
     bonus: mode === 'toilet' && Math.random() < 0.5 ? toiletBonus : 0
   };
   saveProgress();
@@ -315,8 +319,12 @@ function scheduleReveal() {
       week.leaks += 1;
       week.cash -= damage;
     }
-    run.kind = newKind();
-    run.pain = toilet ? random(4, 12) : random(5, 15);
+    if (outcome.gasOnly) {
+      run.pain = Math.max(0, run.pain - gasRelief);
+    } else {
+      run.kind = newKind();
+      run.pain = toilet ? random(4, 12) : random(5, 15);
+    }
     outcome.stage = 'result';
     saveProgress();
     // Update the balance behind the modal without replacing its focused button.
@@ -344,8 +352,9 @@ function continueTurn() {
   while (turn.remaining > 0) {
     turn.remaining -= 1;
     const change = run.service === 'express' ? random(-9, 27) : random(-12, 21);
-    run.pain = Math.min(100, Math.max(0, run.pain + change));
-    if (run.pain === 100) {
+    const nextPain = run.pain + change;
+    run.pain = Math.min(100, Math.max(0, nextPain));
+    if (nextPain > 100) {
       openRelease('forced');
       return;
     }
@@ -362,10 +371,13 @@ function continueTurn() {
 function finishDay() {
   run.finished = true;
   const late = Math.max(0, run.time - run.deadline);
-  const penalty = late ? (run.day < 5 ? 500 + late * 300 : 4500 + late * 400) : 0;
-  week.cash -= penalty;
+  const workday = run.day < 5;
+  const penalty = late ? (workday ? 500 + late * 300 : 4500 + late * 400) : 0;
+  const dateSuccess = !workday && run.leaks === 0;
+  const income = workday ? salary : dateSuccess ? dateBonus : 0;
+  week.cash += income - penalty;
   week.total += run.time;
-  week.days.push({ time: run.time, late, penalty });
+  week.days.push({ time: run.time, late, penalty, income, dateSuccess });
   const daily = best.daily ?? Array(7).fill(null);
   daily[run.day] = Math.min(daily[run.day] ?? Infinity, run.time);
   best.daily = daily;
@@ -421,7 +433,10 @@ function render() {
     const timing = result.late ? minutes(result.late) + '遅刻。' +
       (run.day < 5 ? '給与天引き' : 'お詫びの食事代') + ' −' + yen(result.penalty) + '。' : '定刻内に到着。';
     el('resultTitle').textContent = weekDone ? '1週間完走！' : days[run.day] + '曜日の到着タイム　' + minutes(run.time);
-    el('resultText').textContent = (weekDone ? '日曜 ' + minutes(run.time) + '。' : '') + timing +
+    const pay = run.day < 5 && result.income ? ' 今日の給料 ＋' + yen(result.income) + '。' : '';
+    el('dateCelebration').hidden = !result.dateSuccess;
+    el('dateReward').textContent = result.dateSuccess ? yen(result.income) + '獲得' : '';
+    el('resultText').textContent = (weekDone ? '日曜 ' + minutes(run.time) + '。' : '') + timing + pay +
       (weekDone ? ' 週間合計 ' + minutes(week.total) + '、残金 ' + yen(week.cash) + '、うんち漏れ ' + week.leaks + '回。' : '');
     el('advance').textContent = weekDone ? '新しい1週間を始める' : days[run.day + 1] + '曜日を始める';
   }
@@ -462,7 +477,23 @@ el('advance').addEventListener('click', () => {
   document.querySelector('[data-action=hold]').focus();
 });
 el('releaseDialog').addEventListener('cancel', event => event.preventDefault());
-el('help').addEventListener('click', () => el('rules').showModal());
+const rules = el('rules');
+let startingGame = false;
+el('help').addEventListener('click', () => {
+  el('rulesAction').textContent = '閉じる';
+  rules.showModal();
+});
+rules.addEventListener('cancel', event => {
+  if (startingGame) event.preventDefault();
+});
+el('rulesAction').addEventListener('click', () => {
+  rules.close();
+  if (!startingGame) return;
+  startingGame = false;
+  el('game').hidden = false;
+  startWeek();
+  document.querySelector('[data-action=hold]').focus();
+});
 el('releaseButton').addEventListener('click', () => {
   const outcome = turn?.release;
   if (!outcome || outcome.stage === 'waiting') return;
@@ -504,6 +535,7 @@ soundButton.addEventListener('click', () => {
 drawPerson(el('rider'), '#d5fa6d', '#f2bf8d');
 setPassengerReaction(null);
 if (loadProgress()) {
+  el('game').hidden = false;
   render();
   if (turn?.boarding) continueTurn();
   else if (turn?.release) {
@@ -512,5 +544,8 @@ if (loadProgress()) {
     if (stage === 'waiting') scheduleReveal();
     else if (mode === 'toilet' && stage === 'ready') beginReveal();
   }
-} else startWeek();
+} else {
+  startingGame = true;
+  rules.showModal();
+}
 renderSound();

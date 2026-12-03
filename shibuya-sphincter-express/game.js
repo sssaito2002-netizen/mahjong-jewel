@@ -8,6 +8,7 @@ const clues = {
   gas: ['お腹の中で小さな泡が弾けた。', '圧が左右に移って、ふっと軽くなった。', '低い音でお腹がぐるっと鳴った。']
 };
 const damage = 120000;
+const forcedDelay = 3;
 const toiletBonus = 1000;
 const random = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const pick = items => items[random(0, items.length - 1)];
@@ -285,6 +286,9 @@ function renderRelease() {
       ? ' −' + yen(damage) + '　乗客が倒れた！'
       : ' 乗客が怒っている！';
   }
+  if (revealed && turn.release.delayMinutes) {
+    result.textContent += '　車内対応 ＋' + minutes(turn.release.delayMinutes);
+  }
   result.classList.toggle('negative', revealed && stool && mode !== 'toilet');
   reward.textContent = revealed && bonus ? 'おしっこも出た！ 得した気分で ＋' + yen(bonus) : '';
   button.hidden = mode === 'toilet' && !revealed;
@@ -314,6 +318,10 @@ function scheduleReveal() {
       run.leaks += 1;
       week.leaks += 1;
       week.cash -= damage;
+    }
+    if (outcome.mode === 'forced') {
+      outcome.delayMinutes = forcedDelay;
+      run.time += outcome.delayMinutes;
     }
     run.kind = newKind();
     run.pain = toilet ? random(4, 12) : random(5, 15);

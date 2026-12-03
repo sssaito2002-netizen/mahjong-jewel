@@ -34,6 +34,16 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 .train-scene{position:relative;background:#132724;border-bottom:1px solid var(--edge);overflow:hidden}
 .train-scene canvas{display:block;width:100%;aspect-ratio:4 / 1;image-rendering:pixelated}
 .train-scene #rider{position:absolute;width:8.33%;height:auto;aspect-ratio:12 / 20;left:51%;bottom:14%;transform:translateX(-50%)}
+.train-scene .passenger{position:absolute;width:7.7%;height:auto;aspect-ratio:12 / 20;bottom:15%;transform-origin:50% 90%;left:var(--position)}
+.train-scene:not([data-scene=car]) .passenger{display:none}
+.passenger.angry{animation:passenger-shake .25s steps(2,end) 3}
+.passenger.fallen{transform:rotate(var(--fall-angle));animation:passenger-fall .42s steps(6,end) both;animation-delay:var(--fall-delay)}
+@keyframes passenger-shake{25%{translate:-2px 0}75%{translate:2px 0}}
+@keyframes passenger-fall{from{transform:rotate(0)}to{transform:rotate(var(--fall-angle))}}
+@media(prefers-reduced-motion:reduce){.train-scene .passenger{animation:none}}
+#releaseScene:not(:empty){margin-top:12px}
+#releaseScene .train-scene{border:1px solid var(--edge);border-radius:8px}
+#releaseScene:not(:empty)+.release-visual{min-height:84px;font-size:56px}
 .scene-label{position:absolute;top:7px;left:9px;padding:1px 7px;background:#101c1a;color:var(--lime);font-size:13px;font-weight:750}
 .train-scene[data-scene=exit] #rider,.train-scene[data-scene=platform] #rider{left:75%}
 .train-scene[data-scene=exit] #rider{animation:walk-off .36s steps(7,end)}
@@ -59,11 +69,15 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 <div class="row"><span class="eyebrow" id="stationLabel">現在の駅</span><span id="code" class="pill"></span></div>
 <h2 id="station"></h2><p id="nextStation" class="muted"></p><div class="track" id="track" aria-hidden="true"></div>
 </div>
-<div class="train-scene" id="trainScene" data-scene="car">
+<div id="stationScene"><div class="train-scene" id="trainScene" data-scene="car">
 <canvas id="trainArt" width="144" height="36" aria-hidden="true"></canvas>
+<canvas class="passenger" width="12" height="20" aria-hidden="true" style="--position:13%;--fall-angle:-85deg;--fall-delay:0ms"></canvas>
+<canvas class="passenger" width="12" height="20" aria-hidden="true" style="--position:31%;--fall-angle:-80deg;--fall-delay:70ms"></canvas>
 <canvas id="rider" width="12" height="20" aria-hidden="true"></canvas>
+<canvas class="passenger" width="12" height="20" aria-hidden="true" style="--position:62%;--fall-angle:82deg;--fall-delay:35ms"></canvas>
+<canvas class="passenger" width="12" height="20" aria-hidden="true" style="--position:80%;--fall-angle:89deg;--fall-delay:105ms"></canvas>
 <span class="scene-label" id="sceneLabel">車内</span>
-</div>
+</div></div>
 <div class="pad">
 <div id="play">
 <div class="row"><h3>腹痛ゲージ</h3><span id="pain"></span></div>
@@ -108,11 +122,12 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 </dialog>
 <dialog id="releaseDialog" aria-labelledby="releaseTitle">
 <h2 id="releaseTitle"></h2>
+<div id="releaseScene"></div>
 <div class="release-visual" id="releaseVisual" aria-hidden="true"></div>
 <p id="releaseOutcome" role="status"></p>
 <p id="releaseReward" role="status"></p>
 <button type="button" class="action primary next" id="releaseButton">出す</button>
 </dialog>
-<script src="game.js?v=pixel-train" defer></script>
+<script src="game.js?v=passengers" defer></script>
 </body>
 </html>

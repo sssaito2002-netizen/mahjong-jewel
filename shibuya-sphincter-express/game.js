@@ -17,6 +17,9 @@ const deadlineFor = day => day < 5 ? 54 : 58;
 const el = id => document.getElementById(id);
 const services = document.querySelectorAll('[data-service]');
 const actions = document.querySelectorAll('[data-action]');
+const passengers = document.querySelectorAll('.passenger');
+const coats = ['#e49671', '#9bb9e3', '#e7c971', '#bf9ad1'];
+const skins = ['#e3a275', '#f2bf8d', '#b58261', '#e8b18f'];
 
 function readBest() {
   try { return JSON.parse(localStorage.getItem('sphincter-express-best')) || {}; }
@@ -111,9 +114,10 @@ function startDay() {
   render();
 }
 
-function drawRider() {
-  const ctx = el('rider').getContext('2d');
-  const colors = { k: '#172a25', h: '#342826', s: '#f2bf8d', j: '#d5fa6d', b: '#527485' };
+function drawPerson(canvas, coat, skin, reaction) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const colors = { k: '#172a25', h: '#342826', s: skin, j: coat, b: '#527485' };
   const sprite = [
     '............', '....hhhh....', '...hhhhhh...', '...hssshh...',
     '...hssks....', '...hssss....', '....sss.....', '...jjjjj....',
@@ -126,6 +130,27 @@ function drawRider() {
     ctx.fillStyle = colors[pixel];
     ctx.fillRect(x, y, 1, 1);
   }));
+  if (reaction === 'gas') {
+    ctx.fillStyle = '#ff5e55';
+    for (const [x, y] of [[1,0],[1,1],[0,1],[3,0],[3,1],[4,1],[0,3],[1,3],[1,4],[3,3],[3,4],[4,3]]) ctx.fillRect(x, y, 1, 1);
+  } else if (reaction === 'stool') {
+    ctx.fillStyle = skin;
+    ctx.fillRect(3, 3, 6, 3);
+    ctx.fillStyle = '#442323';
+    for (const eye of [3, 6]) {
+      for (const [x, y] of [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]) {
+        ctx.fillRect(eye + x, 3 + y, 1, 1);
+      }
+    }
+  }
+}
+
+function setPassengerReaction(reaction) {
+  passengers.forEach((canvas, index) => {
+    drawPerson(canvas, coats[index], skins[index], reaction);
+    canvas.classList.toggle('angry', reaction === 'gas');
+    canvas.classList.toggle('fallen', reaction === 'stool');
+  });
 }
 
 function renderScene(scene) {
@@ -253,7 +278,13 @@ function renderRelease() {
   visual.textContent = revealed ? (stool ? '💩' : '🟡') : '';
   const result = el('releaseOutcome');
   result.textContent = revealed ? (stool ? '💩が出た！' : 'おならが出た！') : '';
-  if (revealed && stool && mode !== 'toilet') result.textContent += ' −' + yen(damage);
+  if (revealed && mode !== 'toilet') {
+    el('releaseScene').append(el('trainScene'));
+    setPassengerReaction(kind);
+    result.textContent += stool
+      ? ' −' + yen(damage) + '　乗客が倒れた！'
+      : ' 乗客が怒っている！';
+  }
   result.classList.toggle('negative', revealed && stool && mode !== 'toilet');
   reward.textContent = revealed && bonus ? 'おしっこも出た！ 得した気分で ＋' + yen(bonus) : '';
   button.hidden = mode === 'toilet' && !revealed;
@@ -440,6 +471,8 @@ el('releaseButton').addEventListener('click', () => {
     beginReveal();
     return;
   }
+  el('stationScene').append(el('trainScene'));
+  setPassengerReaction(null);
   el('releaseDialog').close();
   turn.release = null;
   if (outcome.mode === 'toilet' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -468,7 +501,8 @@ soundButton.addEventListener('click', () => {
   renderSound();
 });
 
-drawRider();
+drawPerson(el('rider'), '#d5fa6d', '#f2bf8d');
+setPassengerReaction(null);
 if (loadProgress()) {
   render();
   if (turn?.boarding) continueTurn();

@@ -13,6 +13,7 @@ const random = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const pick = items => items[random(0, items.length - 1)];
 const yen = amount => amount.toLocaleString('ja-JP') + '円';
 const minutes = amount => amount + '分';
+const deadlineFor = day => day < 5 ? 54 : 58;
 const el = id => document.getElementById(id);
 const services = document.querySelectorAll('[data-service]');
 const actions = document.querySelectorAll('[data-action]');
@@ -39,6 +40,7 @@ function loadProgress() {
     const saved = JSON.parse(localStorage.getItem(saveKey));
     if (!saved?.run || !Array.isArray(saved.week?.days)) return false;
     ({ week, run, turn, sound } = saved);
+    if (!run.finished) run.deadline = deadlineFor(run.day);
     return true;
   } catch { return false; }
 }
@@ -102,11 +104,92 @@ function startDay() {
   const day = week.days.length;
   run = {
     day, stop: 0, time: 0, pain: random(28, 55), kind: newKind(), clue: '',
-    service: 'local', deadline: day < 5 ? 54 : 57, leaks: 0, finished: false
+    service: 'local', deadline: deadlineFor(day), leaks: 0, finished: false
   };
   rerollClue();
   saveProgress();
   render();
+}
+
+function drawRider() {
+  const ctx = el('rider').getContext('2d');
+  const colors = { k: '#172a25', h: '#342826', s: '#f2bf8d', j: '#d5fa6d', b: '#527485' };
+  const sprite = [
+    '............', '....hhhh....', '...hhhhhh...', '...hssshh...',
+    '...hssks....', '...hssss....', '....sss.....', '...jjjjj....',
+    '..jjjjjjj...', '..jjjjjjs...', '..sjjjjjs...', '...jjjjj....',
+    '...bbbbb....', '...bbbbb....', '...bb.bb....', '...bb.bb....',
+    '...bb.bb....', '..kkk.kkk...', '..kkk.kkk...', '............'
+  ];
+  sprite.forEach((row, y) => [...row].forEach((pixel, x) => {
+    if (pixel === '.') return;
+    ctx.fillStyle = colors[pixel];
+    ctx.fillRect(x, y, 1, 1);
+  }));
+}
+
+function renderScene(scene) {
+  const frame = el('trainScene');
+  if (frame.dataset.scene === scene && frame.dataset.drawn) return;
+  frame.dataset.scene = scene;
+  frame.dataset.drawn = 'true';
+  el('sceneLabel').textContent = {
+    car: '車内', exit: 'ホームへ降りる', platform: '駅のホーム', board: '電車に乗る', arrival: '渋谷に到着'
+  }[scene];
+  const ctx = el('trainArt').getContext('2d');
+  const rect = (x, y, w, h, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
+  const windowPane = (x, y, w, h) => {
+    rect(x, y, w, h, '#254443');
+    rect(x + 1, y + 1, w - 2, h - 2, '#79a6a0');
+    rect(x + 2, y + 2, w - 4, 1, '#b3d2ba');
+    rect(x + 3, y + h - 3, w - 6, 1, '#537e75');
+  };
+
+  if (scene === 'car') {
+    rect(0, 0, 144, 36, '#8aab96');
+    rect(0, 0, 144, 4, '#304c40');
+    rect(0, 4, 144, 1, '#c8d9aa');
+    rect(0, 27, 144, 9, '#3a524c');
+    rect(0, 29, 144, 1, '#92a995');
+    rect(0, 34, 144, 1, '#2c403b');
+    for (const x of [6, 33, 90, 117]) windowPane(x, 8, 21, 11);
+    for (const x of [3, 89]) {
+      rect(x, 21, 51, 5, '#3d7156');
+      rect(x, 21, 51, 1, '#73a16e');
+      rect(x + 1, 26, 49, 2, '#314d3f');
+    }
+    rect(55, 5, 32, 23, '#507567');
+    windowPane(58, 8, 11, 11);
+    windowPane(73, 8, 11, 11);
+    rect(70, 5, 2, 23, '#294c40');
+    for (const x of [11, 24, 37, 50, 94, 107, 120, 133]) {
+      rect(x, 4, 1, 3, '#e2dba6');
+      rect(x - 1, 6, 3, 1, '#d6bb70');
+    }
+    return;
+  }
+
+  rect(0, 0, 144, 36, '#435f56');
+  rect(0, 3, 144, 2, '#91a58f');
+  rect(0, 30, 144, 6, '#52635b');
+  rect(0, 29, 144, 1, '#e7c46b');
+  rect(0, 33, 144, 1, '#75877a');
+  rect(4, 7, 96, 21, '#b4c7b3');
+  rect(4, 7, 96, 2, '#d8e1c9');
+  rect(4, 21, 96, 3, '#609c49');
+  rect(6, 26, 92, 2, '#40584d');
+  for (const x of [8, 26, 44, 86]) windowPane(x, 11, 12, 8);
+  rect(64, 10, 19, 18, '#29473c');
+  rect(67, 11, 13, 16, '#476b5d');
+  rect(71, 11, 5, 15, '#728e7e');
+  rect(119, 10, 14, 19, '#324b42');
+  rect(117, 11, 18, 8, '#203931');
+  rect(124, 12, 1, 6, '#e5efd2');
+  rect(128, 12, 1, 6, '#e5efd2');
+  rect(124, 15, 5, 1, '#e5efd2');
 }
 
 function newKind() {
@@ -154,8 +237,8 @@ function openRelease(mode) {
   };
   saveProgress();
   render();
-  renderRelease();
   if (mode === 'toilet') beginReveal();
+  else renderRelease();
 }
 
 function renderRelease() {
@@ -186,7 +269,7 @@ function beginReveal() {
   const delay = outcome.mode === 'toilet' ? 500 : 1000;
   outcome.revealAt = Date.now() + delay;
   saveProgress();
-  renderRelease();
+  if (outcome.mode !== 'toilet') renderRelease();
   playSound('roll', delay / 1000);
   scheduleReveal();
 }
@@ -226,6 +309,7 @@ function takeTurn(action) {
 }
 
 function continueTurn() {
+  delete turn.boarding;
   while (turn.remaining > 0) {
     turn.remaining -= 1;
     const change = run.service === 'express' ? random(-9, 27) : random(-12, 21);
@@ -262,6 +346,11 @@ function finishDay() {
 function render() {
   const finished = run.finished;
   const weekDone = week.days.length === days.length;
+  const toilet = turn?.release?.mode === 'toilet' ? turn.release : null;
+  renderScene(finished ? 'arrival' : turn?.boarding ? 'board'
+    : toilet ? (toilet.stage === 'result' ? 'platform' : 'exit') : 'car');
+  el('help').disabled = Boolean(turn);
+  actions.forEach(button => { button.disabled = Boolean(turn); });
   el('week').replaceChildren(...days.map((day, index) => {
     const cell = document.createElement('span');
     cell.className = 'day' + (index === run.day ? ' active' : index < run.day ? ' done' : '');
@@ -288,7 +377,7 @@ function render() {
   if (!finished) {
     services.forEach(button => {
       const type = button.dataset.service;
-      button.disabled = type === 'express' && !expressStops.includes(run.stop);
+      button.disabled = Boolean(turn) || (type === 'express' && !expressStops.includes(run.stop));
       button.setAttribute('aria-pressed', String(type === run.service));
     });
     el('localInfo').textContent = '次駅まで ' + minutes(journey('local').time);
@@ -353,6 +442,13 @@ el('releaseButton').addEventListener('click', () => {
   }
   el('releaseDialog').close();
   turn.release = null;
+  if (outcome.mode === 'toilet' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    turn.boarding = true;
+    saveProgress();
+    render();
+    setTimeout(continueTurn, 360);
+    return;
+  }
   continueTurn();
 });
 
@@ -372,12 +468,15 @@ soundButton.addEventListener('click', () => {
   renderSound();
 });
 
+drawRider();
 if (loadProgress()) {
   render();
-  if (turn?.release) {
-    renderRelease();
-    if (turn.release.stage === 'waiting') scheduleReveal();
-    else if (turn.release.stage === 'ready' && turn.release.mode === 'toilet') beginReveal();
+  if (turn?.boarding) continueTurn();
+  else if (turn?.release) {
+    const { mode, stage } = turn.release;
+    if (mode !== 'toilet' || stage === 'result') renderRelease();
+    if (stage === 'waiting') scheduleReveal();
+    else if (mode === 'toilet' && stage === 'ready') beginReveal();
   }
 } else startWeek();
 renderSound();

@@ -78,7 +78,7 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 </head>
 <body>
 <main id="game" hidden>
-<header><div class="brand"><span class="line">DT</span>田園都市線サバイバル</div><div class="row"><button class="ghost" id="sound" aria-pressed="true">効果音オン</button><button class="ghost" id="help">遊び方</button></div></header>
+<header><div class="brand"><span class="line">DT</span>田園都市線サバイバル</div><div class="row"><button class="ghost" id="sound" aria-pressed="true">効果音オン</button><button type="button" class="ghost" id="help" aria-haspopup="dialog" aria-controls="rules">ルールを見る</button></div></header>
 <section class="hero"><div class="eyebrow">CHŪŌ-RINKAN / SHIBUYA</div><h1>肛門括約筋検問</h1><p class="muted">中央林間から渋谷まで。腹の手がかりを読んで、定刻を狙え。</p></section>
 <div class="week" id="week" aria-label="曜日"></div>
 <div class="layout">
@@ -144,9 +144,9 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 <section class="rule"><h3>車内で出す</h3><p>うんちがお腹にいても、ガスだけ器用に抜けることがあります。そのときはうんちが残り、腹痛ゲージが<strong>20ポイント</strong>下がります。</p></section>
 <section class="rule"><h3>限界突破</h3><p>腹痛ゲージが<strong>100%を超える</strong>と、お腹の中のうんちかおならが強制的に出ます。</p></section>
 <section class="rule"><h3>各停と急行</h3><p>駅間を走るたびに、腹痛が各停では<strong>−12〜＋21</strong>、急行では<strong>−9〜＋27ポイント</strong>上下します。急行は通過駅の分も連続で抽選されるので危険ですが、早く着けます。</p></section>
-<section class="rule"><h3>トイレと損害賠償</h3><p>駅のトイレで腹痛を解消できますが、乗り直しに時間がかかります。車内でうんちを漏らすと<strong>損害賠償12万円</strong>です。</p></section>
-<section class="rule"><h3>平日は出勤</h3><p>1日出勤すると<strong>給料3万円</strong>。定時を過ぎると、給料から遅刻分が引かれます。</p></section>
-<section class="rule"><h3>休日はデート</h3><p>遅刻するとお詫びの食事代がかさみます。車内でうんちを漏らさずに着けば、ハッピーで得した気分で<strong>10万円獲得</strong>。</p></section>
+<section class="rule"><h3>トイレと損害賠償</h3><p>駅のトイレで腹痛を解消できますが、乗り直しに時間がかかります。<strong>おしっこも出ると所持金が増えます。</strong> 車内でうんちを漏らすと、<strong>損害賠償で所持金が大きく減ります。</strong></p></section>
+<section class="rule"><h3>平日は出勤</h3><p><strong>出勤すると給料で所持金が増えます。</strong> 定時を過ぎると、遅刻分が給料から引かれます。</p></section>
+<section class="rule"><h3>休日はデート</h3><p>遅刻すると、お詫びの食事代で<strong>所持金が大きく減ります。</strong> 車内でうんちを漏らさずに着けば、デート成功で<strong>所持金が増えます。</strong></p></section>
 </div>
 <button type="button" class="action primary next" id="rulesAction">中央林間から出発</button>
 </div>

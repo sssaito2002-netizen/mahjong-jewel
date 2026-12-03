@@ -24,7 +24,73 @@ function readBest() {
 let best = readBest();
 let week;
 let run;
-let turnInProgress = false;
+let turn = null;
+let audio;
+let sound = true;
+const saveKey = 'sphincter-express-progress-v1';
+
+function saveProgress() {
+  try { localStorage.setItem(saveKey, JSON.stringify({ week, run, turn, sound })); }
+  catch { /* Play can continue when storage is unavailable. */ }
+}
+
+function loadProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(saveKey));
+    if (!saved?.run || !Array.isArray(saved.week?.days)) return false;
+    ({ week, run, turn, sound } = saved);
+    return true;
+  } catch { return false; }
+}
+
+function unlockSound() {
+  if (!sound || !window.AudioContext) return;
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+  } catch { /* The game can continue without audio. */ }
+}
+
+function playSound(effect, duration) {
+  if (!sound || !audio || audio.state === 'closed') return;
+  const now = audio.currentTime;
+  if (effect === 'gas') {
+    const oscillator = audio.createOscillator();
+    const volume = audio.createGain();
+    oscillator.type = 'sawtooth';
+    oscillator.frequency.setValueAtTime(92, now);
+    oscillator.frequency.setValueAtTime(66, now + 0.1);
+    oscillator.frequency.exponentialRampToValueAtTime(37, now + 0.42);
+    volume.gain.setValueAtTime(0.001, now);
+    volume.gain.linearRampToValueAtTime(0.17, now + 0.035);
+    volume.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    oscillator.connect(volume).connect(audio.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.43);
+    return;
+  }
+
+  const roll = effect === 'roll';
+  const length = roll ? duration : 0.65;
+  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i += 1) {
+    const t = i / audio.sampleRate;
+    const envelope = roll ? (0.35 + 0.65 * t / length) * Math.exp(-43 * (t % 0.063))
+      : Math.exp(-6 * t);
+    samples[i] = (Math.random() * 2 - 1) * envelope;
+  }
+  const noise = audio.createBufferSource();
+  const filter = audio.createBiquadFilter();
+  const volume = audio.createGain();
+  noise.buffer = buffer;
+  filter.type = roll ? 'bandpass' : 'lowpass';
+  filter.frequency.setValueAtTime(1250, now);
+  if (!roll) filter.frequency.exponentialRampToValueAtTime(95, now + length);
+  volume.gain.value = roll ? 0.25 : 0.55;
+  noise.connect(filter).connect(volume).connect(audio.destination);
+  noise.start(now);
+}
 
 function startWeek() {
   week = { cash: 50000, total: 0, days: [], leaks: 0 };
@@ -32,12 +98,14 @@ function startWeek() {
 }
 
 function startDay() {
+  turn = null;
   const day = week.days.length;
   run = {
     day, stop: 0, time: 0, pain: random(28, 55), kind: newKind(), clue: '',
-    service: 'local', deadline: day < 5 ? 54 : 57, leaks: 0, feedback: '', finished: false
+    service: 'local', deadline: day < 5 ? 54 : 57, leaks: 0, finished: false
   };
   rerollClue();
+  saveProgress();
   render();
 }
 
@@ -73,94 +141,107 @@ function arrivalEstimate() {
   return time;
 }
 
-async function showRelease({ title, delay, confirm = false, bonus = 0 }) {
-  const kind = run.kind;
+const releaseTitles = {
+  forced: '我慢の限界だ！',
+  release: '一か八か力んでみる！',
+  toilet: '駅のトイレに寄った'
+};
+
+function openRelease(mode) {
+  turn.release = {
+    mode, kind: run.kind, stage: 'ready',
+    bonus: mode === 'toilet' && Math.random() < 0.5 ? toiletBonus : 0
+  };
+  saveProgress();
+  render();
+  renderRelease();
+  if (mode === 'toilet') beginReveal();
+}
+
+function renderRelease() {
+  const { mode, kind, stage, bonus } = turn.release;
   const dialog = el('releaseDialog');
   const button = el('releaseButton');
   const visual = el('releaseVisual');
-
   const reward = el('releaseReward');
-  el('releaseTitle').textContent = title;
-  visual.replaceChildren();
-  reward.textContent = '';
-  button.hidden = !confirm;
-  button.textContent = '出す';
-  dialog.showModal();
-
-  if (confirm) {
-    button.focus();
-    await new Promise(resolve => button.addEventListener('click', resolve, { once: true }));
-    button.disabled = true;
-    button.textContent = '……';
-  }
-  await new Promise(resolve => setTimeout(resolve, delay));
-
-  const symbol = document.createElement('span');
-  symbol.setAttribute('aria-hidden', 'true');
-  symbol.textContent = kind === 'stool' ? '💩' : '🟡';
-  visual.append(symbol);
-  const result = document.createElement('span');
-  result.textContent = kind === 'stool' ? 'うんち' : 'おなら';
-  result.className = 'visually-hidden';
-  visual.append(result);
-  if (bonus) {
-    week.cash += bonus;
-    reward.textContent = 'おしっこも出た！ 得した気分で ＋' + yen(bonus);
-  }
-  button.hidden = false;
-  button.textContent = '続ける';
-  button.disabled = false;
-  button.focus();
-  await new Promise(resolve => button.addEventListener('click', resolve, { once: true }));
-  dialog.close();
+  const revealed = stage === 'result';
+  const stool = kind === 'stool';
+  el('releaseTitle').textContent = releaseTitles[mode];
+  visual.textContent = revealed ? (stool ? '💩' : '🟡') : '';
+  const result = el('releaseOutcome');
+  result.textContent = revealed ? (stool ? '💩が出た！' : 'おならが出た！') : '';
+  if (revealed && stool && mode !== 'toilet') result.textContent += ' −' + yen(damage);
+  result.classList.toggle('negative', revealed && stool && mode !== 'toilet');
+  reward.textContent = revealed && bonus ? 'おしっこも出た！ 得した気分で ＋' + yen(bonus) : '';
+  button.hidden = mode === 'toilet' && !revealed;
+  button.disabled = stage === 'waiting';
+  button.textContent = revealed ? '続ける' : stage === 'waiting' ? '……' : '出す';
+  if (!dialog.open) dialog.showModal();
+  if (!button.hidden && !button.disabled) button.focus();
 }
 
-async function release(forced) {
-  const kind = run.kind;
-  await showRelease({
-    title: forced ? '我慢の限界だ！' : '一か八か力んでみる！',
-    delay: 1000,
-    confirm: true
-  });
-  run.pain = random(5, 15);
-  run.kind = newKind();
-  const prefix = forced ? '限界突破。' : '';
-  if (kind === 'gas') return prefix + 'おならが出た。腹痛が軽くなった。';
-  run.leaks += 1;
-  week.leaks += 1;
-  week.cash -= damage;
-  return prefix + '車内でうんちが漏れた！ 損害賠償 −' + yen(damage);
+function beginReveal() {
+  const outcome = turn.release;
+  outcome.stage = 'waiting';
+  const delay = outcome.mode === 'toilet' ? 500 : 1000;
+  outcome.revealAt = Date.now() + delay;
+  saveProgress();
+  renderRelease();
+  playSound('roll', delay / 1000);
+  scheduleReveal();
 }
 
-async function takeTurn(action) {
-  if (run.finished || turnInProgress) return;
-  turnInProgress = true;
+function scheduleReveal() {
+  const outcome = turn.release;
+  setTimeout(() => {
+    const toilet = outcome.mode === 'toilet';
+    if (toilet) week.cash += outcome.bonus;
+    else if (outcome.kind === 'stool') {
+      run.leaks += 1;
+      week.leaks += 1;
+      week.cash -= damage;
+    }
+    run.kind = newKind();
+    run.pain = toilet ? random(4, 12) : random(5, 15);
+    outcome.stage = 'result';
+    saveProgress();
+    // Update the balance behind the modal without replacing its focused button.
+    render();
+    renderRelease();
+    playSound(outcome.kind === 'stool' ? 'explosion' : 'gas');
+  }, Math.max(0, outcome.revealAt - Date.now()));
+}
+
+function takeTurn(action) {
+  if (run.finished || turn) return;
+  unlockSound();
   const service = run.service;
   const leg = journey(service);
-  const messages = [];
+  turn = { ...leg, remaining: leg.distance, release: null };
   if (action === 'toilet') {
     run.time += toiletTime(service);
-    await showRelease({
-      title: '駅のトイレに寄った',
-      delay: 500,
-      bonus: Math.random() < 0.5 ? toiletBonus : 0
-    });
-    run.kind = newKind();
-    run.pain = random(4, 12);
+    openRelease('toilet');
+  } else if (action === 'release') openRelease('release');
+  else continueTurn();
+}
+
+function continueTurn() {
+  while (turn.remaining > 0) {
+    turn.remaining -= 1;
+    const change = run.service === 'express' ? random(-9, 27) : random(-12, 21);
+    run.pain = Math.min(100, Math.max(0, run.pain + change));
+    if (run.pain === 100) {
+      openRelease('forced');
+      return;
+    }
   }
-  if (action === 'release') messages.push(await release(false));
-  for (let i = 0; i < leg.distance; i += 1) {
-    const change = service === 'express' ? random(-9, 27) : random(-12, 21);
-    run.pain = Math.max(0, run.pain + change);
-    if (run.pain >= 100) messages.push(await release(true));
-  }
-  run.time += leg.time;
-  run.stop = leg.next;
-  run.feedback = messages.join(' ');
+  run.time += turn.time;
+  run.stop = turn.next;
+  turn = null;
   if (run.stop === stations.length - 1) finishDay();
   else rerollClue();
+  saveProgress();
   render();
-  turnInProgress = false;
 }
 
 function finishDay() {
@@ -204,7 +285,6 @@ function render() {
   el('fill').style.width = run.pain + '%';
   el('fill').className = run.pain >= 75 ? 'danger' : run.pain >= 50 ? 'warn' : '';
   el('clue').textContent = run.clue;
-  el('feedback').textContent = run.feedback;
   if (!finished) {
     services.forEach(button => {
       const type = button.dataset.service;
@@ -250,7 +330,9 @@ function render() {
 }
 
 services.forEach(button => button.addEventListener('click', () => {
+  if (turn) return;
   run.service = button.dataset.service;
+  saveProgress();
   render();
 }));
 actions.forEach(button => button.addEventListener('click', () => takeTurn(button.dataset.action)));
@@ -261,4 +343,41 @@ el('advance').addEventListener('click', () => {
 });
 el('releaseDialog').addEventListener('cancel', event => event.preventDefault());
 el('help').addEventListener('click', () => el('rules').showModal());
-startWeek();
+el('releaseButton').addEventListener('click', () => {
+  const outcome = turn?.release;
+  if (!outcome || outcome.stage === 'waiting') return;
+  unlockSound();
+  if (outcome.stage === 'ready') {
+    beginReveal();
+    return;
+  }
+  el('releaseDialog').close();
+  turn.release = null;
+  continueTurn();
+});
+
+const soundButton = el('sound');
+function renderSound() {
+  soundButton.setAttribute('aria-pressed', String(sound));
+  soundButton.textContent = sound ? '効果音オン' : '効果音オフ';
+}
+soundButton.addEventListener('click', () => {
+  sound = !sound;
+  if (sound) unlockSound();
+  else if (audio) {
+    audio.close().catch(() => {});
+    audio = undefined;
+  }
+  saveProgress();
+  renderSound();
+});
+
+if (loadProgress()) {
+  render();
+  if (turn?.release) {
+    renderRelease();
+    if (turn.release.stage === 'waiting') scheduleReveal();
+    else if (turn.release.stage === 'ready' && turn.release.mode === 'toilet') beginReveal();
+  }
+} else startWeek();
+renderSound();

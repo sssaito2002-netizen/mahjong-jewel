@@ -24,7 +24,7 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,7vw,64px);line-height:1.16;letter-sp
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}.pill{border:1px solid #61775a;border-radius:6px;padding:2px 8px;font:700 14px monospace;color:var(--lime);white-space:nowrap}
 .track{display:flex;gap:3px;margin-top:15px}.track span{flex:1;background:#46614c;height:5px;border-radius:4px}.track .passed{background:var(--lime)}
 .meter{height:15px;border-radius:5px;background:#0d1915;overflow:hidden;margin:8px 0 10px}.meter div{height:100%;background:var(--lime);transition:width .25s}.meter .warn{background:var(--amber)}.meter .danger{background:var(--red)}#pain{font:800 25px monospace}
-.clue{border-left:3px solid var(--lime);background:#223528;padding:11px 13px;margin:14px 0;border-radius:0 8px 8px 0}.clue small{color:var(--lime);font-weight:bold}.clue p{margin-top:3px;font-weight:650}.feedback{min-height:26px;color:var(--amber);font-size:14px}
+.clue{border-left:3px solid var(--lime);background:#223528;padding:11px 13px;margin:14px 0;border-radius:0 8px 8px 0}.clue small{color:var(--lime);font-weight:bold}.clue p{margin-top:3px;font-weight:650}
 .services,.actions{display:grid;gap:8px;margin-top:8px}.services{grid-template-columns:1fr 1fr;margin-bottom:14px}.actions{grid-template-columns:repeat(3,1fr)}
 .service,.action{border:1px solid var(--edge);background:#111e19;padding:9px 4px;border-radius:8px;font-weight:bold;line-height:1.3}.service[aria-pressed=true]{border-color:var(--lime);background:#30412a;color:var(--lime)}
 .action.primary{background:var(--lime);color:#182315;border-color:var(--lime)}.action:hover:not(:disabled),.ghost:hover{filter:brightness(1.2)}.action small,.service small{display:block;margin-top:4px;font-size:13px;font-weight:500}.action.primary small{color:#3d4e24}
@@ -34,15 +34,14 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 #releaseDialog{text-align:center}
 #releaseDialog h2{font-size:clamp(23px,6vw,34px);line-height:1.25}
 .release-visual{display:grid;place-items:center;min-height:110px;font-size:72px;line-height:1}
-.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #releaseReward{color:var(--lime);font-weight:700}
 #releaseDialog .next{min-height:48px}
-@media(max-width:720px){main{padding:15px 12px 25px}.layout{grid-template-columns:1fr}.hero{padding-top:24px}.pad{padding:14px}}
+@media(max-width:720px){header{flex-wrap:wrap}main{padding:15px 12px 25px}.layout{grid-template-columns:1fr}.hero{padding-top:24px}.pad{padding:14px}}
 </style>
 </head>
 <body>
 <main>
-<header><div class="brand"><span class="line">DT</span>田園都市線サバイバル</div><button class="ghost" id="help">遊び方</button></header>
+<header><div class="brand"><span class="line">DT</span>田園都市線サバイバル</div><div class="row"><button class="ghost" id="sound" aria-pressed="true">効果音オン</button><button class="ghost" id="help">遊び方</button></div></header>
 <section class="hero"><div class="eyebrow">CHŪŌ-RINKAN / SHIBUYA</div><h1>肛門括約筋検問</h1><p class="muted">中央林間から渋谷まで。腹の手がかりを読んで、定刻を狙え。</p></section>
 <div class="week" id="week" aria-label="曜日"></div>
 <div class="layout">
@@ -67,7 +66,6 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 <button class="action" data-action="toilet">トイレに寄る<small id="toiletInfo"></small></button>
 </div>
 </div>
-<p id="feedback" class="feedback" aria-live="polite"></p>
 <div id="result" class="result" hidden><h2 id="resultTitle"></h2><p id="resultText"></p><button class="action primary next" id="advance"></button></div>
 </div>
 </section>
@@ -91,15 +89,16 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 <p>停車するたびに手がかりが一つ出ます。手がかりには外れもあり、出すまで中身は変わりません。</p>
 <p>各停は次の駅に止まり、急行は通過駅を飛ばします。腹痛は走行中に上下し、100%に達すると強制的に出ます。急行のほうが上振れしやすく、通過駅では降りられません。</p>
 <p>トイレに寄ると腹痛を解消できますが、次の電車を待つ時間がかかります。おしっこも出ると、得した気分で1,000円増えます。平日と休日で遅刻の出費が変わり、車内でうんちを漏らすと12万円を失います。</p>
-<p>7日間の合計タイムと所持金が週の成績です。このブラウザに自己ベストを保存します。所要時間と出費はゲーム用です。</p>
+<p>7日間の合計タイムと所持金が週の成績です。このブラウザに自己ベストと途中経過を自動で保存します。所要時間と出費はゲーム用です。</p>
 <form method="dialog"><button class="ghost">閉じる</button></form>
 </dialog>
 <dialog id="releaseDialog" aria-labelledby="releaseTitle">
 <h2 id="releaseTitle"></h2>
-<div class="release-visual" id="releaseVisual" role="status" aria-atomic="true"></div>
+<div class="release-visual" id="releaseVisual" aria-hidden="true"></div>
+<p id="releaseOutcome" role="status"></p>
 <p id="releaseReward" role="status"></p>
 <button type="button" class="action primary next" id="releaseButton">出す</button>
 </dialog>
-<script src="game.js?v=toilet-popup" defer></script>
+<script src="game.js?v=sound-resume" defer></script>
 </body>
 </html>

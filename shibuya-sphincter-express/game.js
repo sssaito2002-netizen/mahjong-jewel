@@ -405,7 +405,16 @@ function render() {
   el('stationLabel').textContent = finished ? '終点' : '現在の駅';
   el('station').textContent = stations[run.stop];
   el('code').textContent = 'DT ' + String(27 - run.stop).padStart(2, '0');
-  el('nextStation').textContent = finished ? '中央林間から渋谷に到着' : '次の停車駅　' + stations[journey(run.service).next];
+  let nextStation = '中央林間から渋谷に到着';
+  if (!finished) {
+    const leg = journey(run.service);
+    nextStation = '次の停車駅　' + stations[leg.next];
+    if (run.service === 'express') {
+      nextStation += '（各停で' + leg.distance + '駅先）';
+      if (leg.distance > 1) nextStation += ' ／ 各停の次駅　' + stations[run.stop + 1];
+    }
+  }
+  el('nextStation').textContent = nextStation;
   el('track').replaceChildren(...stations.map((_, index) => {
     const segment = document.createElement('span');
     segment.classList.toggle('passed', index <= run.stop);

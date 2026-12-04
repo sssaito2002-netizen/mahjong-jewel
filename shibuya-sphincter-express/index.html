@@ -104,14 +104,15 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 <div class="row"><h3>腹痛ゲージ</h3><span id="pain"></span></div>
 <div id="meter" class="meter" role="progressbar" aria-label="腹痛ゲージ" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
 <div class="clue"><small>今の手がかり</small><p id="clue"></p></div>
-<h3>この駅から乗る電車</h3>
-<div class="services" role="group" aria-label="列車種別">
+<p id="passingNotice" class="muted" role="status" hidden>腹痛が危険域です。通過中のため、降りずに行動を選んでください。</p>
+<h3 id="serviceHeading">この駅から乗る電車</h3>
+<div class="services" id="serviceOptions" role="group" aria-label="列車種別">
 <button class="service" data-service="local">各停<small id="localInfo"></small></button>
 <button class="service" data-service="express">急行<small id="expressInfo"></small></button>
 </div>
 <div class="actions" role="group" aria-label="取る行動">
 <button class="action primary" data-action="hold">我慢する<small>そのまま乗車</small></button>
-<button class="action" data-action="release">車内で出す<small>中身に賭ける</small></button>
+<button class="action" data-action="release"><span id="releaseActionLabel">車内で出す</span><small>中身に賭ける</small></button>
 <button class="action" data-action="toilet">トイレに寄る<small id="toiletInfo"></small></button>
 </div>
 </div>
@@ -146,7 +147,7 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 <div class="rules-grid">
 <section class="rule"><h3>車内で出す</h3><p>うんちがお腹にいても、ガスだけ器用に抜けることがあります。そのときはうんちが残り、腹痛ゲージが<strong>20ポイント</strong>下がります。</p></section>
 <section class="rule"><h3>限界突破</h3><p>腹痛ゲージが<strong>100%を超える</strong>と、お腹の中のうんちかおならが強制的に出ます。</p></section>
-<section class="rule"><h3>各停と急行</h3><p>駅間を走るたびに、腹痛が各停では<strong>−12〜＋21</strong>、急行では<strong>−9〜＋27ポイント</strong>上下します。急行は通過駅の分も連続で抽選されるので危険ですが、早く着けます。</p></section>
+<section class="rule"><h3>各停と急行</h3><p>駅間を走るたびに、腹痛が各停では<strong>−12〜＋21</strong>、急行では<strong>−9〜＋27ポイント</strong>上下します。急行は通過駅の分も連続で抽選されるので危険ですが、早く着けます。通過駅で腹痛が80〜100%なら、降りずに「我慢する」か「力む」を選べます。</p></section>
 <section class="rule"><h3>トイレと損害賠償</h3><p>駅のトイレで腹痛を解消できますが、乗り直しに時間がかかります。<strong>おしっこも出ると所持金が増えます。</strong> 車内でうんちを漏らすと、<strong>損害賠償で所持金が大きく減ります。</strong></p></section>
 <section class="rule"><h3>平日は出勤</h3><p><strong>出勤すると給料で所持金が増えます。</strong> 定時を過ぎると、遅刻分が給料から引かれます。</p></section>
 <section class="rule"><h3>休日はデート</h3><p>遅刻すると、お詫びの食事代で<strong>所持金が大きく減ります。</strong> 車内でうんちを漏らさずに着けば、デート成功で<strong>所持金が増えます。</strong></p></section>
@@ -170,6 +171,6 @@ dialog{width:min(92vw,510px);background:var(--card);color:var(--text);border:1px
 <p id="releaseReward" role="status"></p>
 <button type="button" class="action primary next" id="releaseButton">出す</button>
 </dialog>
-<script src="game.js?v=express-stops" defer></script>
+<script src="game.js?v=passing-choice" defer></script>
 </body>
 </html>

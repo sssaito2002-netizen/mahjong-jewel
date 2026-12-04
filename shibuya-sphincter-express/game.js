@@ -12,6 +12,7 @@ const toiletBonus = 1000;
 const salary = 30000;
 const dateBonus = 100000;
 const gasRelief = 20;
+const passingWarning = 80;
 const random = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const pick = items => items[random(0, items.length - 1)];
 const yen = amount => amount.toLocaleString('ja-JP') + '円';
@@ -335,8 +336,14 @@ function scheduleReveal() {
 }
 
 function takeTurn(action) {
-  if (run.finished || turn) return;
+  if (run.finished || (turn && (!turn.passing || action === 'toilet'))) return;
   unlockSound();
+  if (turn?.passing) {
+    delete turn.passing;
+    if (action === 'release') openRelease('release');
+    else continueTurn();
+    return;
+  }
   const service = run.service;
   const leg = journey(service);
   turn = { ...leg, remaining: leg.distance, release: null };
@@ -356,6 +363,12 @@ function continueTurn() {
     run.pain = Math.min(100, Math.max(0, nextPain));
     if (nextPain > 100) {
       openRelease('forced');
+      return;
+    }
+    if (run.service === 'express' && turn.remaining > 0 && run.pain >= passingWarning) {
+      turn.passing = true;
+      saveProgress();
+      render();
       return;
     }
   }
@@ -389,12 +402,17 @@ function finishDay() {
 function render() {
   const finished = run.finished;
   const weekDone = week.days.length === days.length;
+  const passing = Boolean(turn?.passing);
+  const displayedStop = passing ? turn.next - turn.remaining : run.stop;
   const toilet = turn?.release?.mode === 'toilet' ? turn.release : null;
   renderScene(finished ? 'arrival' : turn?.boarding ? 'board'
     : toilet ? (toilet.stage === 'result' ? 'platform' : 'exit') : 'car');
   el('help').disabled = Boolean(turn);
   el('restart').disabled = Boolean(turn);
-  actions.forEach(button => { button.disabled = Boolean(turn); });
+  actions.forEach(button => {
+    button.disabled = Boolean(turn) && (!passing || button.dataset.action === 'toilet');
+  });
+  el('releaseActionLabel').textContent = passing ? '力む' : '車内で出す';
   el('week').replaceChildren(...days.map((day, index) => {
     const cell = document.createElement('span');
     cell.className = 'day' + (index === run.day ? ' active' : index < run.day ? ' done' : '');
@@ -402,22 +420,22 @@ function render() {
     cell.textContent = day;
     return cell;
   }));
-  el('stationLabel').textContent = finished ? '終点' : '現在の駅';
-  el('station').textContent = stations[run.stop];
-  el('code').textContent = 'DT ' + String(27 - run.stop).padStart(2, '0');
+  el('stationLabel').textContent = finished ? '終点' : passing ? '急行で通過中' : '現在の駅';
+  el('station').textContent = stations[displayedStop];
+  el('code').textContent = 'DT ' + String(27 - displayedStop).padStart(2, '0');
   let nextStation = '中央林間から渋谷に到着';
   if (!finished) {
-    const leg = journey(run.service);
+    const leg = journey(run.service, displayedStop);
     nextStation = '次の停車駅　' + stations[leg.next];
     if (run.service === 'express') {
       nextStation += '（各停で' + leg.distance + '駅先）';
-      if (leg.distance > 1) nextStation += ' ／ 各停の次駅　' + stations[run.stop + 1];
+      if (!passing && leg.distance > 1) nextStation += ' ／ 各停の次駅　' + stations[run.stop + 1];
     }
   }
   el('nextStation').textContent = nextStation;
   el('track').replaceChildren(...stations.map((_, index) => {
     const segment = document.createElement('span');
-    segment.classList.toggle('passed', index <= run.stop);
+    segment.classList.toggle('passed', index <= displayedStop);
     return segment;
   }));
   el('play').hidden = finished;
@@ -437,7 +455,10 @@ function render() {
     el('expressInfo').textContent = expressStops.includes(run.stop)
       ? '次の停車まで ' + minutes(journey('express').time) + '・高リスク'
       : 'この駅には停車しない';
-    el('toiletInfo').textContent = '+' + minutes(toiletTime(run.service));
+    el('toiletInfo').textContent = passing ? '通過駅のため降りられない' : '+' + minutes(toiletTime(run.service));
+    el('serviceHeading').hidden = passing;
+    el('serviceOptions').hidden = passing;
+    el('passingNotice').hidden = !passing;
   } else {
     const result = week.days[run.day];
     const timing = result.late ? minutes(result.late) + '遅刻。' +

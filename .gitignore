@@ -4,3 +4,10 @@ android/local.properties
 android/app/build/
 android/build/
 *.apk
+android-online-preview/.gradle/
+android-online-preview/local.properties
+android-online-preview/app/build/
+android-online-preview/build/
+.test-output/
+__pycache__/
+*.pyc

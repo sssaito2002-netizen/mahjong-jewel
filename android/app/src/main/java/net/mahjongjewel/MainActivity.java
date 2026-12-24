@@ -58,14 +58,8 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
-                if (request.isForMainFrame() && request.hasGesture() && ONLINE_URL.equals(url)) {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()).addCategory(Intent.CATEGORY_BROWSABLE));
-                    } catch (ActivityNotFoundException e) {
-                        new AlertDialog.Builder(MainActivity.this)
-                            .setMessage("オンライン対戦を開くブラウザが見つかりません。ブラウザをインストールしてください。")
-                            .setPositiveButton("閉じる", null).show();
-                    }
+                if (request.isForMainFrame() && OnlineNavigation.allows(url)) {
+                    startActivity(new Intent(MainActivity.this, OnlineActivity.class).putExtra("url", url));
                     return true;
                 }
                 return !url.startsWith(ORIGIN);
@@ -108,7 +102,7 @@ public class MainActivity extends Activity {
         });
         setContentView(root);
         root.requestApplyInsets();
-        web.loadUrl(ORIGIN + "offline/index.html");
+        web.loadUrl(ORIGIN + "offline/home.html");
     }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); if(web != null) web.onResume(); }

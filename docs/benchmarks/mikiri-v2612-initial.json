@@ -1,0 +1,31 @@
+{
+  "preliminary": true,
+  "models": "Miai v2612, original unmodified weights; Mikiri native runtime v2612",
+  "control": "current expert CPU; one Mikiri seat, all starting seats rotated on four seeded walls; no jewels",
+  "results": {
+    "four": {
+      "matches": 16,
+      "averageRank": 2,
+      "firsts": 6,
+      "lasts": 2,
+      "mappedDecisions": 1176,
+      "fallbackDecisions": 0,
+      "actualInferenceDecisions": 1176,
+      "errors": {},
+      "modelSHA256": "00c647edef44bccef45b5df36ee5f2181fc6070bd26253968461dcb3892bae04"
+    },
+    "sanma": {
+      "matches": 12,
+      "averageRank": 1.6666666666666667,
+      "firsts": 5,
+      "lasts": 1,
+      "mappedDecisions": 759,
+      "fallbackDecisions": 4,
+      "actualInferenceDecisions": 763,
+      "errors": {
+        "no matching legal action: null": 4
+      },
+      "modelSHA256": "a5e36dd77e476705a3f0f54f508a3d48d8472cf13945b261e148e90afb12ac24"
+    }
+  }
+}

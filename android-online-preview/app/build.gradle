@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'net.mahjongjewel'
+ compileSdk 36
+ defaultConfig {
+  applicationId 'hoseki.mahjong.onlinepreview'
+  minSdk 26
+  targetSdk 36
+  versionCode 1
+  versionName '1.3.32-online-preview'
+ }
+ sourceSets { main { java.srcDirs=['../../android/app/src/main/java'];assets.srcDirs=['../../public'] } }
+}

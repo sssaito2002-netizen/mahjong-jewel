@@ -1,4 +1,5 @@
 'use strict';
+if(process.env.RENDER==='true')require('./prepare-ios-online');
 // Bundle local CommonJS modules without a network dependency; circular imports supported.
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),modules={};
@@ -15,3 +16,4 @@ fs.writeFileSync(path.join(root,'public/offline/engine.bundle.js'),`/* Includes 
 fs.copyFileSync(path.join(root,'public/offline/online.js'),path.join(root,'public/offline/nearby-client.js'));
 require('./build-sanma-rules');
 require('./build-pwa');
+

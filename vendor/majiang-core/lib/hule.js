@@ -741,6 +741,7 @@ function hule(shoupai, rongpai, param) {
     if(param.rule.gemTiles)post_hupai=post_hupai.filter(y=>y.name!=='赤ドラ');
     const gemHan=items.reduce((n,g)=>n+g.han,0);
     if(gemHan)post_hupai.push({name:'宝石牌',fanshu:gemHan});
+    if(param.flowerCount)post_hupai.push({name:'花牌',fanshu:param.flowerCount});
     const eventItems=param.rule.jewelSelectedOnly?items.filter(g=>param.rule.gemSelection?.includes(g.id)):items;
     if((param.rule.nekkyou?new Set(eventItems.map(g=>g.id)).size:eventItems.length)>=3&&param.rule.jewelBonus)pre_hupai.push({name:'Jewel',fanshu:1});
     if(param.rule.fullJewel&&Jewel.full(param.rule.jewelSelectedOnly?{...param.rule,gemTiles:Object.fromEntries(Object.entries(param.rule.gemTiles).filter(([t,g])=>param.rule.gemSelection?.includes(g.id)))}:param.rule,eventItems))pre_hupai=[{name:'フルジュエル',fanshu:'*'},...pre_hupai.filter(y=>typeof y.fanshu==='string')];
@@ -808,4 +809,5 @@ module.exports = {
     hule_param:  hule_param,
     hule_mianzi: hule_mianzi,
 };
+
 

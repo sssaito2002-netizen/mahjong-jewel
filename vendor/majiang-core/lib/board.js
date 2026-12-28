@@ -36,6 +36,7 @@ module.exports = class Board {
         this.lizhibang  = 0;
         this.defen      = [];
         this.shan       = null;
+        this.flowers=null;this.homeRun=null;
         this.shoupai    = [];
         this.he         = [];
         this.player_id  = [0,1,2,3];
@@ -58,6 +59,8 @@ module.exports = class Board {
         this.changbang  = qipai.changbang;
         this.lizhibang  = qipai.lizhibang;
         this.shan       = new Shan(qipai.baopai);
+        if(Number.isInteger(qipai.remaining))this.shan.paishu=qipai.remaining;
+        this.flowers=qipai.flowers||null;this.homeRun=qipai.homeRun||null;
         for (let l = 0; l < 4; l++) {
             let paistr = qipai.shoupai[l] || '_'.repeat(13);
             this.shoupai[l] = Majiang.Shoupai.fromString(paistr);
@@ -86,6 +89,8 @@ module.exports = class Board {
         this.lizhi();
         this.lunban = zimo.l;
         this.shoupai[zimo.l].zimo(this.shan.zimo(zimo.p), false);
+        if(Number.isInteger(zimo.remaining))this.shan.paishu=zimo.remaining;
+        if(zimo.flowers)this.flowers=zimo.flowers;
     }
 
     dapai(dapai) {
@@ -113,6 +118,7 @@ module.exports = class Board {
     }
 
     hule(hule) {
+        if(hule.homeRun)this.homeRun=hule.homeRun;
         let shoupai = this.shoupai[hule.l];
         shoupai.fromString(hule.shoupai);
         if (hule.baojia != null) shoupai.dapai(shoupai.get_dapai().pop());
@@ -156,4 +162,5 @@ module.exports = class Board {
         this.lunban = -1;
     }
 }
+
 

@@ -216,6 +216,7 @@ module.exports = class Game {
         model.shan = shan || new Majiang.Shan(this._rule);
         for (let l = 0; l < 4; l++) {
             let qipai = [];
+            model.shan.setSeat?.(l);
             for (let i = 0; i < 13; i++) {
                 qipai.push(model.shan.zimo());
             }
@@ -254,6 +255,7 @@ module.exports = class Game {
                 lizhibang:  model.lizhibang,
                 defen:      model.player_id.map(id => model.defen[id]),
                 baopai:     model.shan.baopai[0],
+                ...(this._rule.customFour?.flowerCopies||this._rule.customFour?.noDeadWall?{remaining:model.shan.paishu,flowers:model.shan.flowers?.map(f=>f.slice())||[[],[],[],[]]}:{}),
                 shoupai:    model.shoupai.map(shoupai => shoupai.toString())
             }
         };
@@ -277,10 +279,11 @@ module.exports = class Game {
 
         model.lunban = (model.lunban + 1) % 4;
 
+        model.shan.setSeat?.(model.lunban);
         let zimo = model.shan.zimo();
         model.shoupai[model.lunban].zimo(zimo);
 
-        let paipu = { zimo: { l: model.lunban, p: zimo } };
+        let paipu = { zimo: { l: model.lunban, p: zimo, ...(this._rule.customFour?.flowerCopies||this._rule.customFour?.noDeadWall?{remaining:model.shan.paishu,flowers:model.shan.flowers?.map(f=>f.slice())}: {}) } };
         this.add_paipu(paipu);
 
         let msg = [];
@@ -404,13 +407,14 @@ module.exports = class Game {
         this._diyizimo = false;
         this._yifa     = [0,0,0,0];
 
+        model.shan.setSeat?.(model.lunban);
         let zimo = model.shan.gangzimo();
         // Reveal the new indicator before delivering or recording the rinshan draw.
         if (! this._rule['カンドラ後乗せ'] ||
             this._gang.match(/^[mpsz][0-9A-G]{4}$/)) this.kaigang();
         model.shoupai[model.lunban].zimo(zimo);
 
-        let paipu = { gangzimo: { l: model.lunban, p: zimo } };
+        let paipu = { gangzimo: { l: model.lunban, p: zimo, ...(this._rule.customFour?.flowerCopies||this._rule.customFour?.noDeadWall?{remaining:model.shan.paishu,flowers:model.shan.flowers?.map(f=>f.slice())}: {}) } };
         this.add_paipu(paipu);
 
         let msg = [];
@@ -469,6 +473,7 @@ module.exports = class Game {
         let param = {
             rule:           this._rule,
             jewelChoice:    this._reply[model.player_id[menfeng]]?.jewelChoice,
+            flowerCount: this._rule.customFour?.flowerCopies?model.shan.flowers?.[menfeng]?.length||0:0,
             openRon:        !!rongpai && !!this._openRiichi[menfeng] && (!model.shoupai[model.lunban].lizhi || !this._hule_option && this._dapai.endsWith('*')),
             zhuangfeng:     model.zhuangfeng,
             menfeng:        menfeng,
@@ -499,6 +504,7 @@ module.exports = class Game {
         let paipu = {
             hule: {
                 l:          menfeng,
+                ...(param.flowerCount?{flowerCount:param.flowerCount,flowers:model.shan.flowers[menfeng].slice()}:{}),
                 shoupai:    rongpai ? shoupai.zimo(rongpai).toString()
                                     : shoupai.toString(),
                 baojia:     rongpai ? model.lunban : null,
@@ -1159,4 +1165,5 @@ module.exports = class Game {
                 && Majiang.Util.tingpai(shoupai).length > 0;
     }
 }
+
 

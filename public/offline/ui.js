@@ -24,18 +24,19 @@ function render(player){if(!player?.model.shan)return;if(player._rule.nekkyou)pl
  $('round').textContent=honor[m.zhuangfeng+1]+(m.jushu+1)+'局';$('wall').textContent=m.changbang+'本場 / 供託'+m.lizhibang+' / 残'+m.shan.paishu;
  $('indicators').replaceChildren();for(const p of m.shan.baopai)$('indicators').append(tile(p));$('status').textContent=m.lunban>=0?names[m.player_id[m.lunban]]+'の手番':'対局準備中';$('unlock').textContent=player._rule.customFour?'カスタム：'+player._rule.customFour.name:'祝儀手役：'+(player._rule.unlockedYaku||'なし')+' ＋5枚';if($('unlock-central'))$('unlock-central').textContent=player._rule.unlockedYaku||'なし';document.body.classList.add('playing');document.body.classList.toggle('custom-four',!!player._rule.customFour);if($('custom-active-summary'))$('custom-active-summary').textContent=player._rule.customFour?E.Replay.rules4(player._rule).summary.join('。'):'';$('selection-summary').textContent=player._rule.customFour?'ルール：'+player._rule.customFour.name:'宝石 '+player._rule.gemSelection.length+'種類 / CPU '+({beginner:'やさしい',standard:'標準',expert:'強い'}[player._rule.cpuLevel||'standard']);renderHand();}
 function signed(n){return (n>0?'+':n<0?'−':'')+Math.abs(n);}
+let customRunState=null,customFlowers=null;
 function renderLiveChips(){
  $('live-chip-state').textContent=finished?'精算済み・累積成績に反映済み':'進行中・東風終了時に累積へ反映';
  $('live-chip-rows').replaceChildren();
- for(let id=0;id<4;id++){const row=document.createElement('div');row.className='live-chip-row '+(liveChips[id]>0?'positive':liveChips[id]<0?'negative':'');row.dataset.player=id;const name=document.createElement('span');name.textContent=names[id];const amount=document.createElement('b');amount.textContent=signed(liveChips[id])+'枚';row.append(name,amount);$('live-chip-rows').append(row);}
+ for(let id=0;id<4;id++){const row=document.createElement('div');row.className='live-chip-row '+(liveChips[id]>0?'positive':liveChips[id]<0?'negative':'');row.dataset.player=id;const name=document.createElement('span');name.textContent=names[id]+(customRunState?' ／ '+(customRunState[id]?'ホームラン':'満塁'):'')+(customFlowers?' ／ 花'+(customFlowers[id]?.length||0):'');const amount=document.createElement('b');amount.textContent=signed(liveChips[id])+'枚';row.append(name,amount);$('live-chip-rows').append(row);}
 }
-function receipt(h){const n=h.jewelChips||0,total=h.jewelTotal??n*(h.baojia===null?3:1);if(!n)return '祝儀0枚';return '祝儀 '+signed(total)+'枚（'+(h.baojia===null?'各家':'放銃者')+(n>0?'から':'へ')+Math.abs(n)+'枚）';}
+function receipt(h){const n=h.jewelChips||0,total=h.jewelTotal??n*(h.baojia===null?3:1);if(h.homeRunTransfers?.length)return '祝儀 '+signed(total)+'枚（'+h.homeRunTransfers.map(t=>names[t.from]+' '+signed(t.amount)+'枚 ×'+t.multiplier).join('／')+'）';if(!n)return '祝儀0枚';return '祝儀 '+signed(total)+'枚（'+(h.baojia===null?'各家':'放銃者')+(n>0?'から':'へ')+Math.abs(n)+'枚）';}
 function update(msg,p){
  if(msg.dapai||msg.fulou||msg.gang)MahjongFeel.sound("tile");
  if(msg.gang)MahjongFeel.call('kan');
  if(msg.fulou){const tiles=J.rawTiles(msg.fulou.m);if(tiles.length===4)MahjongFeel.call('kan');if(tiles.length===3)MahjongFeel.call(new Set(tiles.map(t=>E.M.Shoupai.normal_pai(t))).size===1?'pon':'chi');}
  const snapshot=msg.hule?.chipBalances||msg.qipai?.chipBalances;
- if(snapshot){liveChips=snapshot.slice();renderLiveChips();}
+ if(msg.qipai){customRunState=msg.qipai.homeRun||null;customFlowers=null;}if(msg.hule?.homeRun)customRunState=msg.hule.homeRun;const flowers=(msg.qipai||msg.zimo||msg.gangzimo)?.flowers;if(flowers){customFlowers=[];flowers.forEach((f,seat)=>customFlowers[p.model.player_id[seat]]=f);}if(snapshot)liveChips=snapshot.slice();if(snapshot||flowers)renderLiveChips();
  render(p);
  if(msg.hule){const h=msg.hule;log(`${names[p.model.player_id[h.l]]} ${h.baojia===null?'ツモ':'ロン'} ${h.defen}点 / ${(h.hupai||[]).map(y=>y.name).join('・')} / ${receipt(h)}${h.tobi?.length?' / トビ賞+'+(h.tobi.length*(h.tobiChips??10))+'枚':''}${h.pocchiAs?' / ポッチ→'+label(h.pocchiAs):''}`);}
  if(msg.dapai?.p.endsWith('*'))MahjongFeel.reach();

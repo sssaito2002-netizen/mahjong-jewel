@@ -3,7 +3,7 @@ const CpuProfiles=require('./cpu-profiles');
 const ReactionGate=require('./reaction-gate');
 const M = require('../vendor/majiang-core/lib');
 const J=require('./jewels');
-const CustomFour=require('./custom-four');
+const CustomFour=require('./custom-four'),Special=require('./special-rules');
 const ResultRules=require('./result-rules');
 const TileChips=require('./tile-chips');
 const Replay=require('./replay')({M,J});
@@ -11,7 +11,7 @@ const Physical=require('./physical')(M);
 const PAYOUT = [50,25,-25,-50];
 const UNLOCK_YAKU = ['平和','断幺九','一盃口','三色同順','一気通貫','混全帯幺九','七対子','対々和','三暗刻','三色同刻','混老頭','小三元','混一色','純全帯幺九','二盃口','清一色'];
 function rule(extra={}) {
- if(extra.customFour){if(extra.nekkyou)throw Error('カスタムルールとハードモードは同時に使用できません');const c=CustomFour.validate(extra.customFour);return {...rule({...extra,customFour:null,gemSelection:[]}),customFour:c,customRuleName:c.name,nekkyou:false,jewelBonus:false,fullJewel:false,unlockedYaku:null,gemSelection:[],gemTiles:CustomFour.gems(c),pocchiModes:[],whitePocchi:c.tiles.some(t=>t.base==='z5'),pocchiAmethyst:false,goldPocchi:false,ganePocchi:false};}
+ if(extra.customFour){if(extra.nekkyou)throw Error('カスタムルールとハードモードは同時に使用できません');const c=CustomFour.validate(extra.customFour);return {...rule({...extra,customFour:null,gemSelection:[]}),customFour:c,customRuleName:c.name,nekkyou:c.gemMode==='hard'&&c.gemSelection.length>0,jewelSelectedOnly:true,jewelBonus:!!c.gemSelection.length,fullJewel:!!c.gemSelection.length,unlockedYaku:null,gemSelection:c.gemSelection,gemTiles:CustomFour.gems(c),pocchiModes:[],whitePocchi:c.tiles.some(t=>t.base==='z5')||c.gemSelection.some(id=>J.BY_ID[id].base==='z5'),pocchiAmethyst:c.gemSelection.includes('amethyst-white'),goldPocchi:c.gemSelection.includes('gold-pocchi'),ganePocchi:c.gemSelection.includes('gane-pocchi'),...(c.noDeadWall?{'裏ドラあり':false,'カンドラあり':false,'カン裏あり':false}: {})};}
 
  for(const key of ['四家立直流局あり','四風連打流局あり'])if(extra[key]!==undefined&&typeof extra[key]!=='boolean')throw Error('途中流局設定が不正です');
  if(extra.cpuLevel!==undefined)CpuProfiles.validate(extra.cpuLevel);
@@ -99,11 +99,11 @@ function openTargets(model,rules,self,tile,canRon=()=>true){
 class Game extends M.Game {
  constructor(players,done,extra={}) {
   super(players,done,rule({unlockedYaku:UNLOCK_YAKU[Math.floor(Math.random()*UNLOCK_YAKU.length)],...extra}),'宝石麻雀 — Offline');
-  this.replayRecord=Replay.create();this.replayRules=Replay.rules4(this._rule);this._openRiichi=[false,false,false,false];this.chips=[0,0,0,0];this.busted=new Set();this.bonusLog=[];
+  this.replayRecord=Replay.create();this.replayRules=Replay.rules4(this._rule);this._openRiichi=[false,false,false,false];this.chips=[0,0,0,0];this.homeRun=[false,false,false,false];this.busted=new Set();this.bonusLog=[];
  }
  reply(id,reply){const p=this._players[id];if(!this._reply[id]&&p?.model?.shoupai?.[p._menfeng]&&p.message){const legal=p._decisionOptions||actions(p,p.message);if(legal.length)Replay.decision(this.replayRecord,id,p.controller||'unknown',reply,legal,{...Replay.fourView(p),chips:this.chips.slice()});}return super.reply(id,reply);}
  exportReplay(id='four-'+this.replayRecord.startedAt){if(!this._paipu.rank?.length)throw Error('牌譜は対局終了後に出力できます');return Replay.finish('four',id,this._model.player.map((name,id)=>({id,name,controller:this._players[id].controller||'unknown'})),this.replayRules,this.replayRecord,settle(this._paipu),this._paipu);}
- qipai(shan){this._dealerPass=false;this._dealerChoiceOffered=false;this._openTrap=false;this._trapTargets=[];return super.qipai(shan);}
+ qipai(shan){this._dealerPass=false;this._dealerChoiceOffered=false;this._homeRunStart=this.homeRun.slice();this._openTrap=false;this._trapTargets=[];return super.qipai(shan);}
  dapai(tile){
   const m=this.model,view={...m,openRiichi:this._openRiichi},legal=this.get_dapai(),targets=t=>openTargets(view,this._rule,m.lunban,t,l=>this._neng_rong[l]);
   this._openTrap=!m.shoupai[m.lunban].lizhi&&!!legal?.length&&!this.allow_hule()&&!this.get_gang_mianzi()?.length&&legal.every(t=>targets(t).length>0);
@@ -126,7 +126,7 @@ class Game extends M.Game {
 if(!['hule','jieju'].includes(type)&&this._openRiichi?.some(Boolean)){const exposed={};for(let l=0;l<4;l++)if(this._openRiichi[l])exposed[l]=this.model.shoupai[l].toString();for(const m of msg)m.openHands=exposed;}return super.call_players(type,msg,timeout);}
  add_paipu(msg) {
   if(msg.pingju)msg.pingju.finalHands=this.model.shoupai.map(h=>h.toString());
-  if(msg.qipai)msg.qipai.chipBalances=this.chips.slice();
+  if(msg.qipai){msg.qipai.chipBalances=this.chips.slice();if(this._rule.customFour?.homeRun)msg.qipai.homeRun=this.homeRun.slice();}
   if(msg.hule){
    const before=this.chips.slice();
    const h=msg.hule;h.openTrap=!!this._openTrap&&h.baojia!==null;const ids=this.model.player_id, winner=ids[h.l], loser=h.baojia===null?null:ids[h.baojia];
@@ -137,15 +137,17 @@ if(!['hule','jieju'].includes(type)&&this._openRiichi?.some(Boolean)){const expo
    h.unlockedYaku=this._rule.unlockedYaku;
    h.unlockedChips=(h.hupai||[]).some(y=>y.name===h.unlockedYaku)?5:0;
    h.chipBreakdown=J.bonusBreakdown(h,this.model.defen[winner],this._rule.unlockedYaku,this._rule);
-   const n=h.chipBreakdown.perPayer;transfer(this.chips,winner,loser,n);
+   if(h.flowerCount){h.chipBreakdown.lines.push({label:'花牌',amount:h.flowerCount});h.chipBreakdown.perPayer+=h.flowerCount*(h.chipBreakdown.multiplier||1);}
+   const n=h.chipBreakdown.perPayer,home=this._rule.customFour?.homeRun,prior=this._homeRunStart||this.homeRun,willBust=ids.filter((id,seat)=>id!==winner&&this.model.defen[id]>=0&&this.model.defen[id]+h.fenpei[seat]<0&&!this.busted.has(id));
+   let total=0;const chipTransfers=[];for(const payer of ids.filter(id=>id!==winner&&(loser===null||id===loser))){const factor=home&&n>0?Special.homeRunFactor(prior,winner,payer,willBust):1,amount=n*factor;transfer(this.chips,winner,payer,amount);total+=amount;chipTransfers.push({from:payer,to:winner,amount,multiplier:factor});}if(home){h.homeRunBefore=prior.slice();this.homeRun=Special.homeRunNext(this.homeRun,[winner],ids.filter((id,seat)=>h.fenpei[seat]<0));h.homeRun=this.homeRun.slice();h.homeRunTransfers=chipTransfers;}
    const victims=[];
    for(let seat=0;seat<4;seat++) {
     const id=ids[seat];
     if(this.model.defen[id]>=0 && this.model.defen[id]+h.fenpei[seat]<0 && !this.busted.has(id)) {
-     transfer(this.chips,winner,id,this._rule.customFour?.tobiChips??(this._rule.nekkyou?5:10));this.busted.add(id);victims.push(id);
+     transfer(this.chips,winner,id,(this._rule.customFour?.tobiChips??(this._rule.nekkyou?5:10))*(home?Special.homeRunFactor(prior,winner,id,willBust):1));this.busted.add(id);victims.push(id);
     }
    }
-   h.tobiChips=this._rule.customFour?.tobiChips??(this._rule.nekkyou?5:10);h.jewelChips=n;h.jewelTotal=n*(loser===null?3:1);h.chipWinner=winner;h.chipLoser=loser;h.chipBalances=this.chips.slice();h.chipDelta=this.chips.map((v,id)=>v-before[id]);h.tobi=victims;this.bonusLog.push({winner,loser,n,victims});
+   h.tobiChips=this._rule.customFour?.tobiChips??(this._rule.nekkyou?5:10);h.jewelChips=n;h.jewelTotal=total;h.chipWinner=winner;h.chipLoser=loser;h.chipBalances=this.chips.slice();h.chipDelta=this.chips.map((v,id)=>v-before[id]);h.tobi=victims;this.bonusLog.push({winner,loser,n,victims});
   }
   Replay.event(this.replayRecord,Object.keys(msg)[0],msg);
   super.add_paipu(msg);
@@ -162,7 +164,8 @@ function saveResult(storage,id,results,rule) {
  for(const r of results){const t=record.totals[r.id]||{rankChips:0,bonusChips:0,games:0};record.totals[r.id]={rankChips:t.rankChips+r.rankChips,bonusChips:t.bonusChips+r.bonusChips,games:t.games+1};}
  record.games.push({id,at:new Date().toISOString(),results,ruleMeta:ResultRules.four(rule)});storage.setItem(key,JSON.stringify(record));return record;
 }
-module.exports={M,J,CustomFour,ResultRules,TileChips,CpuProfiles,Physical,UNLOCK_YAKU,indicatorNumber,garnetValue,rule,actions,cpu,openTargets,Player,Game,bonus,transfer,settle,saveResult};
+module.exports={M,J,Special,CustomFour,ResultRules,TileChips,CpuProfiles,Physical,UNLOCK_YAKU,indicatorNumber,garnetValue,rule,actions,cpu,openTargets,Player,Game,bonus,transfer,settle,saveResult};
 module.exports.Replay=require('./replay')(module.exports);
 module.exports.Sanma=require('./sanma')(module.exports);
 module.exports.RuleExchange=require('./rule-exchange')(module.exports);
+

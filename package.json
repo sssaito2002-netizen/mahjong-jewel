@@ -12,5 +12,7 @@
   "engines": {
     "node": ">=20"
   },
-  "dependencies": {}
+  "dependencies": {
+    "@apple/app-store-server-library": "4.0.0"
+  }
 }
